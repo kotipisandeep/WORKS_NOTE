@@ -1,0 +1,82 @@
+ NODE-RED CUSTOM LOG ENABLEING
+------------------------------------
+
+# we are enabling using LOG4JS. need to install log4js.
+  npm install log4js
+
+# need to edit settings.js file which is in /root/.node-red/settings.js.
+
+NOTE: add custom logger.
+
+
+logging: {
+        /** Only console logging is currently supported */
+        console: {
+            /** Level of logging to be recorded. Options are:
+             * fatal - only those errors which make the application unusable should be recorded
+             * error - record errors which are deemed fatal for a particular request + fatal errors
+             * warn - record problems which are non fatal + errors + fatal errors
+             * info - record information about the general running of the application + warn + error + fatal errors
+             * debug - record information which is more verbose than info + info + warn + error + fatal errors
+             * trace - record very detailed logging + debug + info + warn + error + fatal errors
+             * off - turn off all logging (doesn't affect metrics or audit)
+             */
+            level: "trace",
+            /** Whether or not to include metric events in the log output */
+            metrics: false,
+            /** Whether or not to include audit events in the log output */
+            audit: false
+        },
+		//custom logger
+		myCustomLogger: {
+		  level: "trace",
+		  metrics: true, 
+		  handler: function(settings) {
+			var log4js = require("log4js");
+			log4js.configure({
+			  appenders: {
+				everything: { type: 'dateFile', filename: '/home/node-log/Logs/node-red.log', daysToKeep: 7 }  ---> have to change the path.
+			  },
+			  categories: {
+				default: { appenders: [ 'everything' ], level: 'trace' }
+			  }
+			});
+			var logger = log4js.getLogger();
+
+			return function(msg) {
+			  var level='ALL'
+			  switch(msg.level) {
+				case 10:
+				  var level="FATAL";
+				  break;
+				case 20:
+				  var level="ERROR";
+				  break;
+				case 30:
+				  var level="WARN";
+				  break;
+				case 40:
+				  var level="INFO";
+				  break;
+				case 50:
+				  var level="DEBUG";
+				  break;
+				case 60:
+				  var level="TRACE";
+				  break;
+			  }
+			  var add_msg=""
+			  if (msg.type !== undefined) {
+				if (msg.name !== undefined) {
+				  add_msg="[".concat(msg.type, ":", msg.name, "] ");
+				} else {
+				  add_msg = "[".concat(msg.type, "] ");
+				}
+			  } else if (msg.name !== undefined) {
+				add_msg = "[".concat(msg.name, "] ");
+			  }
+			  logger.log(level, add_msg.concat(msg.msg));
+			}
+		  }
+		}
+    },

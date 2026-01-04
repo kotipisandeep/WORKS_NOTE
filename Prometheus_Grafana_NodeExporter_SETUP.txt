@@ -1,0 +1,239 @@
+
+1. Prometheus Installation:
+-----------------------------
+
+wget https://github.com/prometheus/prometheus/releases/download/v2.49.1/prometheus-2.49.1.linux-amd64.tar.gz
+tar xvf prometheus-*.tar.gz
+cd prometheus-*
+
+#Now create prometheus.yml under prometheus folder and add below content.
+
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'node_exporter'
+    static_configs:
+      - targets: ['localhost:9100'] # This is node exporter url 
+
+  - job_name: 'java_app'
+    static_configs:
+      - targets: ['localhost:8080'] #This prometheus JMX exporter which will be configured in application.
+
+
+# my global config
+global:
+  scrape_interval: 15s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
+  # scrape_timeout is set to the global default (10s).
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          # - alertmanager:9093
+
+# Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+# A scrape configuration containing exactly one endpoint to scrape:
+# Here it's Prometheus itself.
+scrape_configs:
+  # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
+  - job_name: 'node_exporter'
+    static_configs:
+      - targets: ['10.10.69.175:9100']
+
+  - job_name: 'ccc'
+    static_configs:
+      - targets: ['10.10.69.175:8887']
+  - job_name: 'ccc_OT'
+    static_configs:
+      - targets: ['10.10.69.175:9464']
+	  
+
+#Starting prometheus
+
+./prometheus --config.file=prometheus.yml
+
+http://10.10.69.175:9090 9090 is default port.
+
+
+2. Install Node Exporter (for OS metrics)
+---------------------------------------------
+
+wget https://github.com/prometheus/node_exporter/releases/download/v1.7.0/node_exporter-1.7.0.linux-amd64.tar.gz
+tar xvf node_exporter-*.tar.gz
+cd node_exporter-*
+./node_exporter  --collector.filesystem.ignored-fs-types="^(tmpfs|autofs|binfmt_misc|cgroup|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|mqueue|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|sysfs|tracefs)$"
+ &
+
+It runs on http://localhost:9100/metrics.
+
+http://10.10.69.175:9100/
+
+
+
+3. Export Java App Metrics with JMX Exporter
+----------------------------------------------------
+
+
+If your app is a Java-based app (Spring Boot, Tomcat, etc.), you can expose metrics like this:
+
+Download JMX Exporter:
+
+wget https://repo1.maven.org/maven2/io/prometheus/jmx/jmx_prometheus_javaagent/0.20.0/jmx_prometheus_javaagent-0.20.0.jar
+
+
+@-Djavaagent:/path/to/jmx_prometheus_javaagent-0.20.0.jar=12345:/path/to/config.yaml
+12345 is the port which you give as your wish
+
+We need to add this in startup script of application server for wildfly standalone.conf and for tomcat catalina.sh or setenv.sh.
+
+@java -javaagent:/opt/jmx_prometheus_javaagent-0.20.0.jar=8080:/opt/jmx-config.yaml -jar your-app.jar
+
+your-app.jar refers to:
+The Java application JAR file that you're running — this is the actual application that will start after the -javaagent and other options are processed.
+In your case with WildFly You are not running a JAR directly 
+
+Example jmx-config.yaml:
+---------------------------
+
+startDelaySeconds: 0
+jmxUrl: ""
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+rules:
+  - pattern: 'java.lang<type=Memory><>(HeapMemoryUsage|NonHeapMemoryUsage)'
+  - pattern: 'java.lang<type=OperatingSystem><>.*'
+
+
+
+Example jmx-config.yaml:
+------------------------------
+startDelaySeconds: 0
+ssl: false
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  - pattern: ".*"
+
+Example jmx-config.yaml:
+-----------------------------
+startDelaySeconds: 0
+jmxUrl: ""
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+rules:
+  - pattern: 'java.lang<type=Memory><>(HeapMemoryUsage|NonHeapMemoryUsage)'
+  - pattern: 'java.lang<type=OperatingSystem><>.*'
+
+
+
+| Purpose                        | Option Used                                                 |
+| ------------------------------ | ----------------------------------------------------------- |
+| Ensure custom logging works    | `-Xbootclasspath/p:` and `-Djava.util.logging.manager=...`  |
+| Prevent module isolation       | `-Djboss.modules.system.pkgs=...`                           |
+| Load Java agent for Prometheus | `-javaagent:`                                               |
+| Sufficient heap/metaspace      | `-Xms`, `-Xmx`, `-XX:MetaspaceSize`, `-XX:MaxMetaspaceSize` |
+
+
+ADD below options in standalone.conf:
+------------------------------------------
+
+JAVA_OPTS="-Xms6g -Xmx8g -XX:MetaspaceSize=512M -XX:MaxMetaspaceSize=1024M -Dccc.client.value=mpower -Dccc.environment.value=TEST"
+JAVA_OPTS="$JAVA_OPTS -Xbootclasspath/p:/data/ccc/wildfly/modules/system/layers/base/org/jboss/logmanager/main/jboss-logmanager-2.1.18.Final.jar:/data/ccc/wildfly/modules/system/layers/base/org/wildfly/common/main/wildfly-common-1.5.4.Final.jar"
+JAVA_OPTS="$JAVA_OPTS -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+JAVA_OPTS="$JAVA_OPTS -Djboss.modules.system.pkgs=org.jboss.byteman,org.jboss.logmanager"
+JAVA_OPTS="$JAVA_OPTS -javaagent:/data/JMX_exporter/jmx_prometheus_javaagent-0.20.0.jar=8887:/data/JMX_exporter/JMX_exporter.yml"
+
+
+
+Fixes You Applied and Why
+Let’s walk through the important environment variable changes in your JAVA_OPTS:
+
+1. Custom LogManager Bootstrapping
+ 
+-Xbootclasspath/p:/data/ccc/wildfly/.../jboss-logmanager-2.1.18.Final.jar
+-Djava.util.logging.manager=org.jboss.logmanager.LogManager
+
+Why: Ensures that the JBoss LogManager is loaded before anything else (especially before the Java agent is initialized).
+
+-Xbootclasspath/p: adds the logmanager JAR to the bootstrap classpath, so it's available to the JVM as early as possible.
+
+2. Define WildFly’s Required Packages
+ 
+-Djboss.modules.system.pkgs=org.jboss.byteman,org.jboss.logmanager
+
+Why: These packages are needed early for logging and instrumentation. This tells the JBoss Modules system not to isolate them.
+
+3. Java Agent for Prometheus
+ 
+-javaagent:/data/JMX_exporter/jmx_prometheus_javaagent-0.20.0.jar=8887:/data/JMX_exporter/JMX_exporter.yml
+
+Why: This agent is used to expose JVM metrics to Prometheus. It needs to be initialized after the logging manager is safely loaded, hence the previous setup.
+
+🔁 Why the NoClassDefFoundError Happened
+The missing class org.wildfly.common.net.HostName is part of WildFly Common libraries. It was likely a side effect of classloading being broken due to improper bootstrap — the Java agent loaded too early and disrupted module resolution.
+
+
+
+
+INSTALLING OPENTELEMETRY:
+----------------------------
+
+curl -LO https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
+
+
+JAVA_OPTS="$JAVA_OPTS -javaagent:/data/opentelemetry/opentelemetry-javaagent.jar -Dotel.exporter.prometheus.port=9464 -Dotel.metrics.exporter=prometheus"
+
+What You Get by Default with OpenTelemetry Java Agent:
+
+JVM Metrics	                 Heap/non-heap memory, GC count/duration, thread count, class loading
+HTTP Server Metrics	    Request duration, request count, error count
+Servlet Metrics	           Request timings, status codes
+Datasource (JDBC)	         Connection pool usage, query timings (if instrumented)
+Custom Annotations        If your app uses @WithSpan or @Timed annotations
+
+
+4. Install Grafana
+-----------------------
+wget https://dl.grafana.com/oss/release/grafana-10.2.3.linux-amd64.tar.gz
+tar -zxvf grafana-*.tar.gz
+cd grafana-*
+bin/grafana-server web &
+
+Access it: http://localhost:3000
+Default login: admin / admin
+
+changing default port in /data/grafana-v10.2.3/conf/defaults.ini
+
+http_port = 3000
+
+
+5. Configure Prometheus in Grafana
+----------------------------------------
+Go to Settings → Data Sources
+Add Prometheus
+
+URL: http://localhost:9090
+Save & test
+
+📈 6. Import Dashboards
+Use pre-built dashboards:
+
+Node Exporter Full → ID: 1860
+JVM metrics → ID: 4701
+
+Steps:
+
+Go to Grafana → Dashboards → Import
+Paste ID → Click "Load" → Select Prometheus → Import
+
+=-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+

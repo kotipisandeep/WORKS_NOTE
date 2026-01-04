@@ -1,0 +1,122 @@
+ jdbc:postgresql://10.10.69.212:5435/postgres
+
+IP     : 10.10.69.212
+PORT   : 5435
+USER   : postgres / apimanuser
+PASSWD : Welcome@123 / api@123
+DBNAME : postgres
+ 
+ 
+ apiuser/api@123
+ 
+ APPLYING DB FOR APIMAN:
+ ---------------------------------
+1) Allowed Values: postgresql11, mysql8, (plus any value you have manually configured).Apiman will only accept postgresql11, mysql8.
+
+2) Now apiman will not store any information in data folder /home/sysadmin/Kahramma_Dev/latest_apiman/wildfly-23.0.2.Final/standalone/data .
+
+3) If you import any data from some other apiman using export.json file all the data will be stored in database.
+ 
+Changes in standalone-apiman.xml:
+--------------------------------- 
+ 
+ 
+ #Need to abb below property tag under <system-properties> in standalone-apiman.xml 
+ 
+ 
+ 
+     <system-properties>
+        <!-- This property tells Apiman log via jboss logging. Apiman-specific logging config can
+        be set via the logging subsystem in this standalone.xml file. -->
+        <property name="apiman.logger-delegate" value="jboss-logging"/>
+        <property name="hibernate.types.print.banner" value="false"/>
+        <property name="apiman.hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
+		<property name="apiman-gateway.initializers.jdbc.datasource.type" value="postgresql"/>
+		<property name="apiman-gateway.jdbc.datasource.url" value="jdbc:postgresql://10.10.69.212:5435/postgres"/>
+		<property name="apiman-gateway.jdbc.datasource.username" value="postgres"/>
+		<property name="apiman-gateway.jdbc.datasource.password" value="Welcome@123"/>
+		<property name="apiman-gateway.jdbc.datasource.driver-class" value="org.postgresql.Driver"/>
+
+    </system-properties>
+    
+#Datasource will be same as ccc application
+
+<datasources>
+                <datasource jndi-name="java:jboss/datasources/ExampleDS" pool-name="ExampleDS" enabled="true" use-java-context="true" statistics-enabled="${wildfly.datasources.statistics-enabled:${wildfly.statistics-enabled:false}}">
+                    <connection-url>jdbc:h2:mem:test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE</connection-url>
+                    <driver>h2</driver>
+                    <security>
+                        <user-name>sa</user-name>
+                        <password>sa</password>
+                    </security>
+                </datasource>
+                
+		<datasource jta="true" jndi-name="java:/apiman/datasources/apiman-manager" pool-name="apiman-manager-api" enabled="true" use-java-context="true">
+                    <connection-url>jdbc:postgresql://10.10.69.212:5435/postgres</connection-url>
+                    <driver>postgresql11</driver>
+                    <pool>
+                        <min-pool-size>1</min-pool-size>
+                        <max-pool-size>200</max-pool-size>
+                        <prefill>true</prefill>
+                        <use-strict-min>false</use-strict-min>
+                        <flush-strategy>FailingConnectionOnly</flush-strategy>
+                    </pool>
+                    <security>
+                        <user-name>postgres</user-name>
+                        <password>Welcome@123</password>
+                    </security>               
+                    <timeout>
+                        <blocking-timeout-millis>10000</blocking-timeout-millis>
+                        <idle-timeout-minutes>1</idle-timeout-minutes>
+                    </timeout>
+                    <statement>
+                        <track-statements>TRUE</track-statements>
+                    </statement>
+                </datasource>
+                <datasource jndi-name="java:/apiman/datasources/apiman-gateway" pool-name="apiman-gateway" enabled="true" use-java-context="true">
+                    <connection-url>jdbc:postgresql://10.10.69.212:5435/postgres</connection-url>
+                    <driver>postgresql11</driver>
+			<pool>
+                        <min-pool-size>1</min-pool-size>
+                        <max-pool-size>200</max-pool-size>
+                        <prefill>true</prefill>
+                        <use-strict-min>false</use-strict-min>
+                        <flush-strategy>FailingConnectionOnly</flush-strategy>
+                    </pool>
+                    <security>
+                        <user-name>postgres</user-name>
+                        <password>Welcome@123</password>
+                    </security>
+                </datasource>
+                <drivers>
+                    <driver name="postgresql11" module="org.postgres">
+                        <driver-class>org.postgresql.Driver</driver-class>
+                    </driver>
+                    <driver name="mysql8" module="com.mysql">
+                        <driver-class>com.mysql.cj.jdbc.Driver</driver-class>
+                    </driver>
+                    <driver name="h2" module="com.h2database.h2">
+                        <xa-datasource-class>org.h2.jdbcx.JdbcDataSource</xa-datasource-class>
+                    </driver>
+                </drivers>
+            </datasources>
+			
+			
+Changes in apiman.property:
+------------------------------
+
+
+
+apiman.hibernate.hbm2ddl.auto=validate
+apiman.hibernate.dialect=
+
+#Abb below tag in place of above tags
+
+
+apiman.hibernate.hbm2ddl.auto=update
+apiman.hibernate.dialect=io.apiman.manager.api.jpa.ApimanPostgreSQLDialect
+
+
+#Add below tag anywhere
+
+liquibase.should.run=false

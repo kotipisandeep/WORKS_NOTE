@@ -1,0 +1,154 @@
+https://forums.pentaho.com/threads/79615-Set-multiple-instance-in-one-server-box/
+	PENTHAHO  glibc-2.14 error
+-----------------------------------------
+https://ftp.gnu.org/gnu/libc/glibc-2.14.tar.gz
+tar xvfz glibc-2.14.tar.gz
+cd glibc-2.14
+mkdir build
+cd build
+../configure --prefix=/opt/glibc-2.14
+make
+sudo make install
+
+export LD_LIBRARY_PATH=/opt/glibc-2.14/lib:$LD_LIBRARY_PATH
+-----------------------------------------------------------
+wget http://ftp.redsleeve.org/pub/steam/glibc-2.15-60.el6.x86_64.rpm
+wget http://ftp.redsleeve.org/pub/steam/glibc-common-2.15-60.el6.x86_64.rpm
+wget http://ftp.redsleeve.org/pub/steam/glibc-devel-2.15-60.el6.x86_64.rpm
+wget http://ftp.redsleeve.org/pub/steam/glibc-headers-2.15-60.el6.x86_64.rpm
+rpm -Uvh glibc-2.15-60.el6.x86_64.rpm glibc-common-2.15-60.el6.x86_64.rpm glibc-devel-2.15-60.el6.x86_64.rpm glibc-headers-2.15-60.el6.x86_64.rpm
+----------------------------------------------------------------------------------------------------------------
+wget http://copr-be.cloud.fedoraproject.org/results/mosquito/myrepo-el6/epel-6-x86_64/glibc-2.17-55.fc20/glibc-2.17-55.el6.x86_64.rpm
+wget http://copr-be.cloud.fedoraproject.org/results/mosquito/myrepo-el6/epel-6-x86_64/glibc-2.17-55.fc20/glibc-common-2.17-55.el6.x86_64.rpm
+wget http://copr-be.cloud.fedoraproject.org/results/mosquito/myrepo-el6/epel-6-x86_64/glibc-2.17-55.fc20/glibc-devel-2.17-55.el6.x86_64.rpm
+wget http://copr-be.cloud.fedoraproject.org/results/mosquito/myrepo-el6/epel-6-x86_64/glibc-2.17-55.fc20/glibc-headers-2.17-55.el6.x86_64.rpm
+
+sudo rpm -Uvh glibc-2.17-55.el6.x86_64.rpm \
+glibc-common-2.17-55.el6.x86_64.rpm \
+glibc-devel-2.17-55.el6.x86_64.rpm \
+glibc-headers-2.17-55.el6.x86_64.rpm
+------------------------------------------------------------------------------------------------------------------------------------------
+http://mirror.centos.org/centos/7/updates/x86_64/Packages/zlib-1.2.7-20.el7_9.x86_64.rpm
+
+how to merge old pentaho app to new 9.3.
+
+
+PENTAHO INSTALATION
+----------------------------------
+we have to install penthao package first from https://sourceforge.net/projects/pentaho/files/Pentaho-9.3/server/pentaho-server-ce-9.3.0.0-428.zip/download. from sourceforge.net
+we will get one file with name "download".
+we have to unzip download file "unzip download"
+then we have to change java path in "set-pentaho-env.sh".
+export JAVA_HOME=/data/java/jdk1.8.0_111/
+setPentahoEnv() {
+  DIR_REL=`dirname $0`
+  cd $DIR_REL
+  DIR=`pwd`
+  #cd -
+
+NOTE:pentaho will be have deafault posrges database with port 5432
+     *we have to move css font floders from any other pentaho 
+/opt/pentaho-server/tomcat/webapps/pentaho
+
+NOTE: we have to start pentaho with sh start.pentaho.sh for first time.we should not use sh start.pentaho.sh -b 0.0.0.0 & (binding )
+
+https://forums.pentaho.com/threads/79615-Set-multiple-instance-in-one-server-box/
+https://stackoverflow.com/questions/40181287/pentaho-not-starting-because-it-tries-bind-to-port-9092-already-used-by-itself
+https://forums.pentaho.com/threads/175246-Pentaho-5-2-CE-Error-at-startup/
+
+RUNNING TWO PENTAHOS IN ONE SERVER
+------------------------------------------------- 
+
+Administration Console:
+=================
+Step 1: Open and edit //home/administration-console/resource/config/Console.properties
+
+# Management Server Console's Jetty Server Settings
+console.start.port.number=9099
+console.stop.port.number=9022
+# SSL Section for Administration Console
+console.ssl.port.number=9043
+
+User Console:
+===========
+TOMCAT:
+=======
+Step 1: Open and edit pentaho_home/tomcat/conf/server.xml and change connector port for non-ssl , redirect port , shutdown port and connector port for AJP 1.3 as below,
+
+<Server port="8006" shutdown="SHUTDOWN"> (By default it is 8005)
+<!-- Define a non-SSL HTTP/1.1 Connector on port 8080 -->
+<Connector port="8033" maxHttpHeaderSize="8192"
+maxThreads="150" minSpareThreads="25" maxSpareThreads="75"
+enableLookups="false" redirectPort="8553" acceptCount="100"
+connectionTimeout="20000" disableUploadTimeout="true" /> (By default Connector port="8080" and redirectPort="8443")
+
+<!-- Define an AJP 1.3 Connector on port 8009 -->
+<Connector port="8019"
+enableLookups="false" redirectPort="8553" protocol="AJP/1.3" /> (By Default Connector port="8009" redirectPort="8443")
+
+Step 2: Open and edit pentaho_home/tomcat/webapps/pentaho/WEB-INF/web.xml
+
+<context-param>
+<param-name>base-url</param-name>
+<param-value>http://localhost:8033/pentaho/</param-value>
+</context-param> (By default http://localhost:8080/pentaho/)
+
+Step 3: Open and edit pentaho_home/tomcat/webapps/pentaho/META-INF/context.xml
+
+url="jdbc:hsqldb:hsql://localhost:9004/hibernate"
+
+url="jdbc:hsqldb:hsql://localhost:9004/quartz
+
+DATA:
+=====
+Step 1: Open and edit pentaho_home/data/start_hypersonic.sh to run in port 9004 by default hypersonic database will run in port 9001
+
+"$JAVA -cp $THE_CLASSPATH org.hsqldb.Server -database.0 hsqldb/sampledata -dbname.0 sampledata -database.1 hsqldb/hibernate -dbname.1 hibernate -database.2 hsqldb/quartz -dbname.2 quartz -port 9004"
+
+Step 3: Open and edit pentaho_home/data/stop_hypersonic.sh to stop hypersonic run in port 9004.
+
+java -cp $THE_CLASSPATH org.hsqldb.util.ShutdownServer -url "jdbc:hsqldb:hsql://localhost:9004/sampledata" -user "SA" -
+password ""
+java -cp $THE_CLASSPATH org.hsqldb.util.ShutdownServer -url "jdbc:hsqldb:hsql://localhost:9004/hibernate" -user "SA" -password ""
+java -cp $THE_CLASSPATH org.hsqldb.util.ShutdownServer -url "jdbc:hsqldb:hsql://localhost:9004/quartz" -user "sa" -password ""
+
+PENTAHO-SOLUTIONS:
+===================
+
+Step 1: Open and edit pentaho_home/pentaho-solutions/system/hibernate/hsql.hibernate.cfg.xml
+
+<property name="connection.url">jdbc:hsqldb:hsql://localhost:9004/hibernate</property> (By default 9001)
+
+Step 2: Open and edit pentaho_home/pentaho-solutions/system/applicationContext-acegi-security-hibernate.properties
+
+jdbc.url=jdbc:hsqldb:hsql://localhost:9004/hibernate (By default 9001)
+
+Step 3: Open and edit pentaho_home/pentaho-solutions/system/applicationContext-acegi-security-jdbc.xml
+
+<property name="url"
+value="jdbc:hsqldb:hsql://localhost:9004/hibernate" /> (By default 9001)
+
+Step 4:Open and edit /home/sysadmin/fgcamp/pentaho-server/pentaho-solutions/system/applicationContext-spring-security-hibernate.properties
+
+jdbc.url=jdbc:hsqldb:hsql://localhost:9004/hibernate(default 9002)
+Step 5: we have to comment below mentioned line in
+    
+ pentaho_home/pentaho-solutions/system/systemListeners.xml
+
+ <!-- <bean id="quartzSystemListener" class="org.pentaho.platform.scheduler2.quartz.EmbeddedQuartzSystemListener" /> -->
+
+we have change port number in  
+
+pentaho_home/pentaho-solutions/system/pentaho.xml
+
+<port>9004</port>(deafult 9001)
+
+we have to change port in 
+
+pentaho_home/pentaho-solutions/system/GettingStartedDB.properties
+
+tcp.port=9093(deafult 9092)
+
+NOTE:postgresql details will be in two files /home/sysadmin/fgcamp/pentaho-server/pentaho-solutions/system/hibernate/postgresql.hibernate.cfg.xml
+          /home/sysadmin/fgcamp/pentaho-server/pentaho-solutions/system/jackrabbit/repository.xml
+NOTE:we have move system folder from /home/sysadmin/fgcamp/pentaho-server/pentaho-solutions/system/  to home/sysadmin/fgcamp/pentaho-server/system

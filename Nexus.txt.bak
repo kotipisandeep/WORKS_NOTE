@@ -1,0 +1,71 @@
+Nexus:
+---------------
+Installation:
+
+wget https://download.sonatype.com/nexus/3/nexus-3.85.0-03-linux-x86_64.tar.gz # This budel has two packages nexus and sonatype-work
+tar -xvf nexus-3.85.0-03-linux-x86_64.tar.gz
+cd nexus-3.85.0-03/
+cd bin/
+./nexus start
+./nexus stop
+
+#log files path:
+
+/data/nexus/sonatype-work/nexus3/log
+
+#Initial login password for admin will be exists in password file at /data/nexus/sonatype-work/nexus3. Then we need to change password.
+admin/admin@175
+
+New Repository Creation:
+--------------------------
+Step-1: Go to settings-->repositories-->create repositories.
+Step-2: Select repo recipe based on requirment Docker(hosted) or Maven2(hosted) anything as per usage.
+Step-3: Then go to next and Give name to repo. Uncheck "push based routing" and select "Other Connectors" http or https and give port in my case it is 6001.
+Step-4: Uncheck "Allow anonymous docker pull" to restrict to pull without login.
+Step-5: Configure This nexus repo url in docker. Modify or add below content into file "/etc/docker/daemon.json". Create file if it is not exists.
+
+sudo nano /etc/docker/daemon.json
+{
+  "insecure-registries": ["10.10.69.175:6001"]
+}
+
+Then restart and verify.
+
+sudo systemctl restart docker
+docker info | grep -A3 "Insecure Registries"
+
+Response should be:
+------------------
+root@fgegovdbsrv:/etc/docker# cat /etc/docker/daemon.json
+{
+  "insecure-registries": ["10.10.69.175:6001"]
+}
+root@fgegovdbsrv:/etc/docker# docker info | grep -A3 "Insecure Registries"
+ Insecure Registries:
+  10.10.69.175:6001
+  ::1/128
+  127.0.0.0/8
+root@fgegovdbsrv:/etc/docker#
+
+
+Step-6: Login into nexus in docker and push.
+
+docker login 10.10.69.175:6001
+docker tag nginx:latest 10.10.69.175:6001/nginx:latest
+docker push 10.10.69.175:6001/nginx:latest
+
+Pushing Images into Both ECR and Nexus Repo:
+------------------------------------------------------
+Login to Nexus (if it’s HTTP): docker login 10.10.69.175:6001 -u admin -p <password> --config ~/.docker/config.json
+
+Login to ECR:Get the login command from AWS CLI: aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 123456789012.dkr.ecr.ap-south-1.amazonaws.com
+
+Push to both registries
+
+Push to Nexus: docker push 10.10.69.175:6001/myapp:latest
+Push to ECR: docker push 123456789012.dkr.ecr.ap-south-1.amazonaws.com/myapp:latest
+
+
+10.10.69.175:6001/myapp:latest ? stored in your Nexus registry
+
+123456789012.dkr.ecr.ap-south-1.amazonaws.com/myapp:latest ? stored in your AWS ECR

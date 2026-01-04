@@ -1,0 +1,54 @@
+WILDFLY SETUP
+----------------------
+we have give java path in /bin/standalone.sh (or) standalone.conf.
+we have to give db details in standalone/configurations/standalone.xml in four places.
+we have change path in keystorepath(its only for ssl certified applications)
+we have to change ips in com/conf.properties if they are given.
+we have to change database details in com/quartz.properties.under datasoucres tag.
+we have to change database detils in com/hibernate.properties if they are given in that file.
+we have to verify db details in this path /wildfly-10.1.0.Final/modules/system/layers/base/com
+
+ENABLEING WILDFLY SERVICE 
+-------------------------------------
+
+http://www.mastertheboss.com/jbossas/jboss-configuration/run-jboss-as-service-howto/
+WildFly as a Service for Linux users
+In order to start the application server as service using a Linux distribution you can use the scripts which are located under the JBOSS_HOME/docs/contrib/scripts/init.d folder. 
+If you look into this folder, you will find the following files:
+
+wildfly-­init­-redhat.sh : this file needs to be used for Red Hat Enterprise­-like Linux distributions (e.g. RHEL, Centos)
+wildfly­-init­-debian.sh: this file needs to be used for Debian­like Linux distributions (e.g.Debian, Ubuntu)
+wildfly.conf: this file contains the configuration used by the above init files
+As first step, copy the shell script, which is required by your Linux distribution into the /etc/init.d folder. For example, if we were to install WildFly as a service on RHEL:
+# cp wildfly-init-redhat.sh /etc/init.d/wildfly
+Now we will copy as well the wildfly.conf configuration file in the location where the startup script expects it
+$ cp wildfly.conf /etc/default
+Within the wildfly.conf file adjust the settings in order to fit your installation:
+
+#Location of Java
+JAVA_HOME=/usr/java/jdk1.8.0_45
+# Location of WildFly
+JBOSS_HOME=/usr/share/wildfly-10.0.0.Final
+# The username who should own the process.
+JBOSS_USER=wildfly
+# The mode WildFly should start, standalone or domain
+JBOSS_MODE=standalone
+# Configuration for standalone mode
+JBOSS_CONFIG=standalone.xml 
+
+Next, we will use the  chkconfig command to install WildFly as a service: the first command will add the wildfly shell script to the chkconfig list:
+
+$ chkconfig --add wildfly
+
+The second one, sets the boot levels where the service will be started:
+
+$ chkconfig --level 2345 wildfly on
+
+In order to test that the service starts correctly issue from any root/sudoer user:
+
+$ sudo service wildfly start
+
+And here’s the corresponding service stopping:
+
+$ sudo service wildfly stop
+

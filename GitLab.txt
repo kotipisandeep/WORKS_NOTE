@@ -1,0 +1,455 @@
+http://10.10.69.175:8881/root
+
+username: sandeep_FG,root
+password: FG!@#7121
+
+
+Git Hub login:
+-----------------
+https://github.com/kotipisandeep
+
+username: kotipisandeep
+password: Sandeep!@8008  /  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
+
+username: sandeepreddy-8008
+password: Sandeep!@8008
+
+2. Go to Developer Settings
+Click your profile picture (top-right corner) → Settings
+
+Scroll down in the left sidebar → Click Developer settings
+
+3. Navigate to Personal Access Tokens
+Click "Personal access tokens"
+
+Then click "Tokens (classic)"
+
+Click "Generate new token" → "Generate new token (classic)"
+
+4. Configure the Token
+Fill in the details:
+
+Note: A name for the token (e.g., "push access for test repo")
+
+Expiration: Choose a token lifespan (e.g., 30 days, 90 days, or no expiration)
+
+Scopes: Tick the following (at minimum):
+
+repo → For full control of private and public repositories
+
+5. Generate and Copy the Token
+Click "Generate token" at the bottom
+
+GitHub will show the token only once
+
+Copy it and store it securely (e.g., in a password manager)
+
+PAT: 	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
+git push https://kotipisandeep:ghp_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@github.com/kotipisandeep/k8s-manifesties.git
+
+git config --global credential.helper store
+Then, the next time you push and enter your credentials (username + token), Git will remember them for future use.
+
+📌 Key Components of .git/ Directory
+Directory/File		Purpose
+
+HEAD:			Points to the currently checked-out branch.
+config:			Stores repository-specific Git configuration.
+description:	Used in bare repositories for descriptions.
+hooks/:			Contains client-side hooks (pre-commit, post-commit, etc.).
+info/:			Stores exclude patterns similar to .gitignore.
+objects/:		Stores all commits, trees, and blobs (actual file data).
+refs/:			Contains references to commits (branches, tags, and remotes).
+logs/:			Keeps logs of branch movements and actions.
+index:			Tracks the staging area (index) before a commit.
+packed-refs:	Stores packed references for efficiency.
+
+
+Roles and access:
+
+Role		Read Code	Write Code	Merge	Change Settings	Delete Repo
+Guest		❌			❌			❌					❌	❌
+Reporter	✅			❌			❌					❌	❌
+Developer	✅			✅			✅					❌	❌
+Maintainer	✅			✅			✅					✅	✅
+Owner		✅			✅			✅					✅	✅
+
+
+
+
+INCREASING REPO SIZE LIMIT:
+-----------------------------
+
+Go to GitLab UI → Open your project.
+Go to Settings → General → Expand Usage Quotas.
+Look for Repository Storage.
+
+The form contains the following errors:
+Diff max patch bytes must be less than or equal to 512000 : Total space
+Diff max files must be less than or equal to 3000
+Diff max lines must be less than or equal to 100000
+
+
+glpat-2MBdu2NpxnhxRNmWPWyA : PAT personal access token
+
+commands:
+---------------
+
+du -sh /var/opt/gitlab/git-data/repositories/* : To see repository size
+du -sh /var/opt/gitlab/git-data/repositories/your-group/your-repo.git
+
+git log --stat : This will provide complete details about which lines are added and deleted in that commit.
+git log -p -2 : Will show only last two commits and differences in each commits. 
+git log --graph --decorate
+git log --author="sandeep_FG"
+
+To revert code from the staging area (index) back to the working area (unstaged), use the following command:
+
+#git reset HEAD .
+
+To change the commit message after pushing to the remote repository, follow these steps:
+
+#git commit --amend -m "New commit message"
+#git push --force
+
+You can check if a branch is merged into another branch using the following methods:
+
+#git branch --merged: This lists branches that have been fully merged into the current branch.
+#git branch --no-merged: This lists branches not yet merged into the current branch.
+
+#git rm <file> :  This removes the file from both the Git repository and the local working directory. You need to commit the changes after this.
+
+#git rm --cached secret.txt : If you want to remove the file from Git but keep it in your local directory
+#git commit -m "Removed secret.txt from Git but kept locally"
+
+
+
+GITLAB INSTALLATION:
+----------------------
+In Ubuntu:
+
+#sudo apt update && sudo apt upgrade -y
+
+Step 2: Install Required Dependencies
+
+Install the required dependencies for GitLab:
+
+#sudo apt install -y curl ca-certificates tzdata openssh-server
+
+Make sure the OpenSSH server is running:
+
+#sudo systemctl enable ssh
+#sudo systemctl start ssh
+
+Step 3: Install the GitLab Repository
+Add the GitLab repository to your system:
+
+#curl -fsSL https://packages.gitlab.com/install/repositories/gitlab/gitlab-ce/script.deb.sh | sudo bash
+
+Step 4: Install GitLab CE
+Run the following command to install GitLab:
+
+#sudo apt install gitlab-ce
+
+Step 5: Configure GitLab
+After installation, you need to configure GitLab:
+
+Open the configuration file:
+
+#sudo nano /etc/gitlab/gitlab.rb
+
+Set the external URL for your GitLab instance:
+
+#external_url 'http://yourdomain.com'
+
+Replace http://yourdomain.com with your server’s domain name or IP address.
+
+
+#TO start After editing /etc/gitlab/gitlab.rb, always run:
+sudo gitlab-ctl reconfigure
+
+# To restart
+sudo gitlab-ctl restart
+sudo gitlab-ctl status
+ sudo gitlab-ctl tail
+
+----------------------------------------------------------------
+GIT INITIAL AND PUSHING CODE:
+----------------------------------
+
+git config --global user.name "Your Name"
+git config --global user.email "sandeep8008700138@gmail.com"
+git config --list
+git config --global --list : Will just show username and email
+git config --global --edit
+git config user.name
+
+git remote add dev http://10.10.69.175:8883/root/test.git
+git remote add <remotename> <url>
+git remote set-url origin http://10.10.69.225:8883/root/test.git  #set-url is used to update remote url
+git add <file>
+git commit -a -m "commit msg"
+git push --set-upstream ccc dev : To set dev branch as upstream for ccc remote and if we execute this command from next we can just execute git push
+git push <branch name>
+
+git log
+git log -2 : will show only last two commits
+git show --pretty="" 8969ca459e57689bdc054cbe50a108c0e65bfb40 : will show the file commited on that commit
+
+
+
+MERGING:
+--------------------------
+step-1:
+git checkout dev
+git add .
+git commit -a -m "merging"
+
+step-2
+git checkout main
+git add .
+git commit -a -m "main commit"
+
+step-3:
+git diff main dev
+git merge dev : will merger dev code into main
+git add .
+git commit -a -m "merging"
+git push origin --all : will push all branchs code to remote repository into the branch which you are executing
+git branch -d dev
+git push <remotename> --delete <branch name>
+git merge --continue
+
+
+
+If we recive a confilcts we need to open that file manual and need keep the changes which we need then add and commit to merge.
+
+root@fgegovdbsrv:/opt/DB/test# git merge dev
+Auto-merging test.txt
+CONFLICT (content): Merge conflict in test.txt
+Automatic merge failed; fix conflicts and then commit the result.
+root@fgegovdbsrv:/opt/DB/test# nano test.txt
+
+root@fgegovdbsrv:/opt/DB/test# nano test.txt
+root@fgegovdbsrv:/opt/DB/test# git add .
+root@fgegovdbsrv:/opt/DB/test# git commit
+[main f8e3a96] Merge branch 'dev' into main
+root@fgegovdbsrv:/opt/DB/test# git status
+On branch main
+Your branch is ahead of 'origin/main' by 3 commits.
+  (use "git push" to publish your local commits)
+
+nothing to commit, working tree clean
+
+
+
+Issue:
+sandeepkumar.k@FGVZLPT0367 MINGW64 /D/ccc_src/Kahramaa (main)
+$ git merge master
+fatal: refusing to merge unrelated histories
+solution:
+git merge master --allow-unrelated-histories
+
+
+
+git log --merges:	Show only merge commits
+git log --graph --oneline --decorate --all --merges:	Show merge commits in a visual graph
+git branch --merged main:	List branches that have been merged into main
+git branch --no-merged main:	Show branches not merged into main
+git log --graph --all --oneline --decorate:	Show a visual history of all branches
+
+git log :shows the history of commits that exist in the current branch.
+git reflog :shows the history of actions you performed in your local repo (even those not in any branch anymore).
+
+conflict while merging:
+
+HEAD (above =======): Represents your current branch changes.
+Below =======: Represents the changes from the branch being merged.
+
+
+GIT RESET:
+--------------
+The command git reset --hard dev is used to reset the current branch (main in your case) to exactly match the dev branch, discarding any changes in main.
+git reset → Moves the current branch’s pointer to the specified commit/branch (dev in this case).
+--hard → Deletes all changes in the working directory and index (staging area), making main an exact copy of dev.
+
+git checkout main
+git reset --hard dev
+git push --force origin main
+
+When to Use It
+✅ If you want main to be an exact copy of dev, completely replacing its contents.
+✅ If git merge dev says "Already up to date" but files are missing.
+✅ If you made unwanted changes in main and want to restore it to dev's state.
+
+GIT REFLOG:
+----------------
+git reflog = Reference Log
+It’s a record of every change made to your local Git repository’s HEAD — that is, every checkout, commit, merge, rebase, reset, etc.
+
+git log shows the history of commits that exist in the current branch.
+git reflog shows the history of actions you performed in your local repo (even those not in any branch anymore).
+
+| Command               | Purpose                                 |
+| --------------------- | --------------------------------------- |
+| `git reflog show`     | Shows the reflog for the current branch |
+| `git reflog <branch>` | Shows reflog of a specific branch       |
+| `git reflog expire`   | Cleans up old reflog entries            |
+| `git reflog delete`   | Removes specific entries manually       |
+
+
+GIT REMOTE:
+---------------------
+A remote is a reference to a repository hosted on another location, such as GitLab, GitHub, or a self-hosted Git server. The git remote command allows you to manage these remote repositories.
+
+git remote set-url origin https://gitlab.com/new-repo.git: Updates the remote repository URL.
+git remote remove origin: Deletes the remote reference from your local Git repo.
+git fetch origin: Retrieves updates from the remote repository without merging them.
+git push --set-upstream ccc dev : To set dev branch as upstream for ccc remote and if we execute this command from next we can just execute git push
+git remote add dev http://10.10.69.175:8883/root/test.git
+git remote -v
+git remote show ccc
+git remote remove ccc : will remove remote origins
+  
+
+
+GIT BRANCH:
+----------------------------
+
+git branch -a : will diaplay all the branches 
+git branch dev : this will create a branch. When we create new dev branch from main branch the newly created dev branch will have same files as main branch.
+git checkout -b <B name> : will create branch from current branch and will switch to new branch.
+git checkout -b <new Bname> <old Bname> : will create branch from <old Bname> and will switch to <new Bname>
+git branch -m <old name> <newname>
+git branch -m <newname> : if your in same branch.
+git checkout main: will switch to main branch
+git branch -d dev : will delete dev branch from local repo
+git push <remotename> --delete <branch name>: will delete dev branch from remote repo
+
+
+GIT REVERT:
+----------------------
+
+git log -- pv.yaml
+git revert c6f95fc3c68259f901aab2fad05f0f10830b763e
+git checkout c6f95fc3c68259f901aab2fad05f0f10830b763e -- pv.yaml
+git add .
+git commit -a -m " "
+git push
+
+
+GIT TAGS:
+--------------------------------
+In Git, a tag is a reference that points to a specific commit, often used to mark important points in a repository's history, such as releases or milestones. Tags are like bookmarks that make it easier to identify and work with specific commits.
+
+git tag -a <tag-name> -m "Tag message" : create tag
+git tags : show tags
+git tag -d <tag name> : To delete tag
+git push <remote name> tag <tag name> : to push tag into remote repo
+
+error:
+
+sandeepkumar.k@FGVZLPT0367 MINGW64 /D/ccc_src/Kahramaa/ccc_src (main)
+$ git push ccc --delete dev
+error: dst refspec dev matches more than one
+error: failed to push some refs to 'http://10.10.69.175:8883/root/test.git'
+
+solution:
+The error dst refspec dev matches more than one occurs because Git is interpreting dev as possibly referring to both a branch and a tag in the remote repository. Since dev exists as both, Git cannot determine which one to delete without additional context.
+
+git push ccc --delete refs/tags/dev : to delete tag when we have both branch and tag with same name
+
+
+GIT STASH: (stash= hiding)
+----------------------------
+In Git, the git stash command temporarily saves your uncommitted changes (both staged and unstaged) in a stash, allowing you to switch branches or work on something else without committing those changes. Think of it as a way to "shelve" your work temporarily.
+
+After stashing the file it will store all the change in working area. and we can apply stash after pulling files from remote repo and will be added stashed code into same file which pull from remote repo.
+
+ 
+git stash Or git stash save "msg"
+git checkout another-branch
+
+$ git stash list : It will show the stash list as below
+response:stash@{0}: On main: test
+
+$ git stash show : It will give the stach file details. 
+ response:ccc_src/conf.properties | 1 +
+ 1 file changed, 1 insertion(+)
+ 
+ 
+$ git stash show -p : It will show complete details about changes
+response:diff --git a/ccc_src/conf.properties b/ccc_src/conf.properties
+index 131320a..1373f8a 100644
+--- a/ccc_src/conf.properties
++++ b/ccc_src/conf.properties
+@@ -21,3 +21,4 @@ commercial = http://localhost:8580/commercial/services
+ rbac = http://localhost:8580/rbac/services
+
+ alerturl = http://localhost:8580/ccc/alertsinfo
++trail
+
+git pull:
+git stash apply : At this point, your changes are only back in your local working directory. The stash will remain in stash list.
+git stash apply stash@{1} :  To apply specified stack 
+git stash clear
+git stash drop: TO remove from stash list
+git stash pop: At this point, your changes are only back in your local working directory. And the stash will be deleteed from stash list.
+git stash pop stash@{1}:
+git add .
+git commit -m "Applied stashed changes from feature-branch"
+git stash clear : Will clear all the 
+
+
+GIT REBASE:
+----------------------
+
+Merge creates a new commit that joins two branches together, keeping both histories intact.
+Rebase moves commits from one branch on top of another, making it look like the changes were made in same branch.
+It rewrites history for a cleaner, linear commit history.
+Rebase wiil not maintain history
+
+
+#git checkout feature
+#git rebase main : This moves all commits from feature on top of main.
+#git rebase --continue : is used to proceed after fixing conflicts.
+#git rebase --abort
+#git push --force: Because git rebase rewrites history, you need to force push. Warning,Be careful when force pushing, as it changes history.
+
+
+
+What is Sentry?
+Sentry is an open-source application performance monitoring (APM) and error tracking tool that helps developers identify, diagnose, and fix errors in real-time. It supports multiple programming languages and frameworks like Python, JavaScript, Java, and more.
+
+
+GIT CHERRY-PICK:
+----------------------------
+Cherry picking in git means choosing one commit or more commits from one branch(a) and apply it onto another branch(b).
+
+A branch: Source branch
+B branch: Target branch
+
+git checkout <A branch>
+git log <remote-name>/<B branch> --oneline : will show all logs of B branch.
+git cherry-pick abc123 / git cherry-pick abc123 abc1234 abc12345 : picking one or more commit id.
+
+If there are conflicts, Git will prompt you to resolve them manually. After resolving:
+git add .
+git cherry-pick --continue
+
+To abort the cherry-pick in case of issues:
+git cherry-pick --abort
+
+After cherry-picking, push the updated source branch:
+git push <remote name> <A branch>
+
+
+git checkout dev
+cat conf.properties
+git log ccc/stage --oneline
+git cherry-pick 9ecd935 : Here the changes which are made in 9ecd935 commit will be add into dev branch. Once we push after this it will be pushed into stage branch.
+git status
+git push
+
+
+

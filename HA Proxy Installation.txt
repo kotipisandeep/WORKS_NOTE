@@ -1,0 +1,114 @@
+1)vim /etc/hosts
+
+10.10.69.158    NTPCApp2.actilligence.com
+10.10.69.157    NTPCApp1.actilligence.com
+10.10.69.221    NTPCApp3.actilligence.com
+
+
+2)dnf update -y 
+dnf install haproxy
+
+cd /etc/haproxy/
+cp haproxy.cfg haproxy.cfg-org
+vi cp haproxy.cfg 
+
+https://www.tecmint.com/install-haproxy-load-balancer-in-linux/
+https://www.linuxtechi.com/install-configure-haproxy-centos-8-rhel-8/
+ getsebool haproxy_connect_any
+ setsebool -P haproxy_connect_any 1
+ setsebool -P httpd_can_network_connect true :to access different port other than default port
+ systemctl start haproxy
+ 
+ http://10.10.69.158/haproxy?stats
+ reference:
+ 10.10.69.158
+ 
+ ---------------------------------------
+ haproxy -f /etc/haproxy/haproxy.cfg -c
+ 
+ for ssl
+ https://www.tecmint.com/configure-ssl-certificate-haproxy/
+
+example configuration file:
+---------------------------
+#---------------------------------------------------------------------
+# Example configuration for a possible web application.  See the
+# full configuration options online.
+#
+#   http://haproxy.1wt.eu/download/1.4/doc/configuration.txt
+#
+#---------------------------------------------------------------------
+
+#---------------------------------------------------------------------
+# Global settings
+#---------------------------------------------------------------------
+global
+    # to have these messages end up in /var/log/haproxy.log you will
+    # need to:
+    #
+    # 1) configure syslog to accept network log events.  This is done
+    #    by adding the '-r' option to the SYSLOGD_OPTIONS in
+    #    /etc/sysconfig/syslog
+    #
+    # 2) configure local2 events to go to the /var/log/haproxy.log
+    #   file. A line like the following can be added to
+    #   /etc/sysconfig/syslog
+    #
+    #    local2.*                       /var/log/haproxy.log
+    #
+    #log         127.0.0.1 local2
+     log          127.0.0.1 local2
+     chroot      /var/lib/haproxy
+    pidfile     /var/run/haproxy.pid
+
+#---------------------------------------------------------------------
+# common defaults that all the 'listen' and 'backend' sections will
+# use if not designated in their block
+#---------------------------------------------------------------------
+defaults
+    mode                    http
+    log                     global
+    option                  httplog
+    option                  dontlognull
+    option http-server-close
+    option forwardfor       except 127.0.0.0/8
+    option                  redispatch
+    retries                 3
+    timeout http-request    20
+    timeout queue           86400
+    timeout connect         86400
+    timeout client          86400
+    timeout server          86400
+    timeout http-keep-alive 30
+    timeout check           20
+    maxconn                 50000
+
+#---------------------------------------------------------------------
+# main frontend which proxys to the backends
+#---------------------------------------------------------------------
+frontend tomcat-service
+   bind *:80
+   bind *:80
+   bind *:443 ssl crt /opt/haproxy/ssl_certificate.pem
+   http-request redirect scheme https unless { ssl_fc }
+   default_backend tomcat-server
+   mode http
+
+backend tomcat-server
+   mode http
+   balance roundrobin
+   cookie SERVERID insert indirect nocache
+   server NTPCApp1.actilligence.com 10.10.69.157:8380  check cookie NTPCApp1.actilligence.com
+   server NTPCApp2.actilligence.com 10.10.69.158:8380  check cookie NTPCApp2.actilligence.com
+listen stats
+        bind *:8082
+        stats enable
+        stats hide-version
+        stats show-node
+        stats uri /stats
+        stats auth admin:mypassword
+        stats refresh 5s
+    
+
+--------------------------------------------
+https://www.digitalocean.com/community/tutorials/how-to-configure-haproxy-logging-with-rsyslog-on-centos-8-quickstart : TO ENABLE LOGS

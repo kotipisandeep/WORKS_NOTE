@@ -1,0 +1,359 @@
+ndmc_ms: sqp_a4bf42cf20ce4feda150417fcfef0dfb6fc35f42
+
+jenkins: squ_b48c57034429f7bef55638dd33659e3532a3d369
+
+
+http://10.10.69.225:9000/ : admin / Sonar@123
+
+DeepCode = AI-powered static analysis tool.
+SonarQube + DeepCode = stronger SAST (more vulnerabilities detected).
+
+SAST stands for Static Application Security Testing
+
+smoc token 10.10.69.225:9000 : squ_89f33cda453f1c4fc5707dbe8f1c785a7531661d
+
+http://10.10.69.175:9000/project/issues?languages=java&issueStatuses=CONFIRMED%2COPEN&id=ndmc_ms  admin / sonar
+
+curl -s -u <YOUR_TOKEN>: \
+     -H "Accept: application/json" \
+     "http://<SONAR_HOST>:<PORT>/api/measures/component?component=<PROJECT_KEY>&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density" | jq
+
+<PROJECT_KEY>: we can find project in project setting.
+
+curl -u squ_89f33cda453f1c4fc5707dbe8f1c785a7531661d: "http://10.10.69.225:9000/api/measures/component?component=smoc&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density"
+
+
+How They Work Together:
+
+Rules : Define what is a problem.
+Quality Profile : Decides which rules to apply to your project.
+Quality Gate : Decides whether your project passes the overall quality check.
+
+
+username=sonar
+password=sonar
+sonar.jdbc.url=jdbc:postgresql://10.10.69.175:5432/sonarqube
+
+Prerequisites:
+-----------------
+Linux Server (Ubuntu/CentOS)
+Minimum 2GB RAM (4GB recommended)
+Java 17 (SonarQube 9.x+ requires Java 17)
+PostgreSQL 12+ (recommended DB)
+
+
+
+1. Install Java 17
+-----------------------
+
+sudo apt update
+sudo apt install openjdk-17-jdk -y
+
+# Verify installation
+java -version
+
+2. Install PostgreSQL
+------------------------
+
+sudo apt install postgresql postgresql-contrib -y
+
+# Switch to postgres user
+sudo -i -u postgres
+
+# Create SonarQube DB and user
+psql
+CREATE DATABASE sonarqube;
+CREATE USER sonar WITH ENCRYPTED PASSWORD 'sonar123';
+GRANT ALL PRIVILEGES ON DATABASE sonarqube TO sonar;
+\q
+exit
+
+
+3. Download and Install SonarQube
+-------------------------------------
+cd /opt
+sudo wget https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-10.4.1.88267.zip
+sudo apt install unzip -y
+sudo unzip sonarqube-10.4.1.88267.zip
+sudo mv sonarqube-10.4.1.88267 sonarqube
+sudo adduser sonar
+sudo chown -R sonar:sonar /data/sonarqube
+
+
+4. Configure SonarQube Database
+------------------------------------
+nano /opt/sonarqube/conf/sonar.properties
+
+Uncomment and set:
+
+sonar.jdbc.username=sonar
+sonar.jdbc.password=sonar
+sonar.jdbc.url=jdbc:postgresql://10.10.69.175:5432/sonarqube
+
+
+5. Create Systemd Service (for auto-start)
+------------------------------------------------
+sudo nano /etc/systemd/system/sonarqube.service
+
+[Unit]
+Description=SonarQube service
+After=network.target
+
+[Service]
+Type=forking
+
+ExecStart=/opt/sonarqube/bin/linux-x86-64/sonar.sh start
+ExecStop=/opt/sonarqube/bin/linux-x86-64/sonar.sh stop
+
+User=your_user
+Group=your_user
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+
+
+sudo systemctl daemon-reexec
+sudo systemctl daemon-reload
+sudo systemctl enable sonarqube
+sudo systemctl start sonarqube
+
+
+POSSIBLE ERROR:
+-------------------
+025.04.24 14:45:23 INFO  app[][o.s.a.AppFileSystem] Cleaning or creating temp directory /data/sonarqube/temp
+2025.04.24 14:45:23 INFO  app[][o.s.a.es.EsSettings] Elasticsearch listening on [HTTP: 127.0.0.1:9001, TCP: 127.0.0.1:44299]
+2025.04.24 14:45:23 INFO  app[][o.s.a.ProcessLauncherImpl] Launch process[ELASTICSEARCH] from [/data/sonarqube/elasticsearch]: /usr/lib/jvm/java-17-openjdk-amd64/bin/java -Xms4m -Xmx64m -XX:+UseSerialGC -Dcli.name=server -Dcli.script=./bin/elasticsearch -Dcli.libs=lib/tools/server-cli -Des.path.home=/data/sonarqube/elasticsearch -Des.path.conf=/data/sonarqube/temp/conf/es -Des.distribution.type=tar -cp /data/sonarqube/elasticsearch/lib/*:/data/sonarqube/elasticsearch/lib/cli-launcher/* org.elasticsearch.launcher.CliToolLauncher
+2025.04.24 14:45:23 INFO  app[][o.s.a.SchedulerImpl] Waiting for Elasticsearch to be up and running
+2025.04.24 14:45:26 WARN  app[][o.s.a.p.AbstractManagedProcess] Process exited with exit value [ElasticSearch]: 1
+2025.04.24 14:45:26 INFO  app[][o.s.a.SchedulerImpl] Process[ElasticSearch] is stopped
+2025.04.24 14:45:26 INFO  app[][o.s.a.SchedulerImpl] SonarQube is stopped
+
+#2025.04.24 14:45:26 WARN  app[][o.s.a.p.AbstractManagedProcess] Process exited with exit value [ElasticSearch]: 1
+
+It is clear that Elasticsearch failed to start, which causes SonarQube to shut down, since Elasticsearch is a core part of it.
+
+ Common Issues and Fixes
+a. Virtual Memory Too Low
+Elasticsearch needs higher vm.max_map_count. Check:
+
+ #sysctl vm.max_map_count
+
+If it's less than 262144, run:
+
+#sudo sysctl -w vm.max_map_count=262144
+
+To make it permanent:
+
+#echo "vm.max_map_count=262144" | sudo tee -a /etc/sysctl.conf
+#sudo sysctl -p
+
+
+ b. Open Files Limit Too Low
+Check limits:
+ 
+ #ulimit -n
+ 
+Should be at least 65536. To increase:
+
+#sudo nano /etc/security/limits.conf
+Add:
+* soft nofile 65536
+* hard nofile 65536
+
+And in:
+
+sudo nano /etc/pam.d/common-session
+
+Add:
+
+session required pam_limits.so
+
+
+starting sonarqube:
+--------------------
+sudo su - sonar
+cd /data/sonarqube/bin/linux-x86-64
+./sonar.sh start
+./sonar.sh console
+
+http://10.10.69.175:9000/
+
+default credinetials: 
+
+admin
+admin
+
+
+CONFIGURING SONNAR-SCANEER:
+--------------------------------------
+Steps to Test/Analyze Your Code with SonarQube
+
+
+
+1. Create a Project in SonarQube
+----------------------------------------
+Go to: http://<your-server-ip>:9000
+
+Log in (default: admin / your-new-password)
+
+Click Create Project
+
+Choose Manually (for CLI-based projects)
+
+Give it a name and key (e.g., my-app)
+
+Choose Locally for the setup method
+
+Copy the sonar-project.properties template and token
+
+2. Install the SonarScanner CLI
+--------------------------------------
+sudo apt install unzip -y
+cd /data
+wget https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-5.0.1.3006-linux.zip
+unzip sonar-scanner-cli-5.0.1.3006-linux.zip
+mv sonar-scanner-5.0.1.3006-linux sonar-scanner
+
+
+Add to PATH:
+
+echo 'export PATH=$PATH:/data/sonar-scanner/bin' >> ~/.bashrc
+source ~/.bashrc
+ 
+sonar-scanner --version
+  OR
+/data/sonar-scanner/bin/sonar-scanner --version
+
+
+3. Configure Your Project
+----------------------------
+
+Create a file in your project root:
+
+nano sonar-project.properties
+
+ADD:
+
+sonar.projectKey=ndmc_ms
+sonar.projectName=ndmc_ms
+sonar.projectVersion=1.0
+
+
+sonar.sources=/data/sonar_qube/NDMC_MS/src
+sonar.java.binaries=/data/sonar_qube/NDMC_MS/target
+-Dsonar.scm.disabled=true
+
+sonar.host.url=http://10.10.69.175:9000/
+sonar.login=sqp_a4bf42cf20ce4feda150417fcfef0dfb6fc35f42
+
+
+4. Run the Scanner
+From the project directory:
+
+sonar-scanner
+
+
+---------------------------------------------------------------------------------------
+Maven + SonarQube Integration Guide
+
+1. Prerequisites
+
+Make sure you have:
+A running SonarQube server
+Example: http://localhost:9000 or http://sonar.yourcompany.com:9000
+A SonarQube token for authentication
+(Generate it from: My Account ? Security ? Generate Tokens)
+Maven installed and configured (mvn -v should work)
+
+2. Add Sonar Maven Plugin: Add this plugin inside the <build> tag of your project’s pom.xml:
+
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.sonarsource.scanner.maven</groupId>
+      <artifactId>sonar-maven-plugin</artifactId>
+      <version>3.10.0.2594</version>
+    </plugin>
+  </plugins>
+</build>
+
+3. Configure Sonar Settings
+
+Option 1: In pom.xml (simple way)
+
+<properties>
+  <sonar.host.url>http://localhost:9000</sonar.host.url>
+  <sonar.login>your_sonar_token</sonar.login>
+  <sonar.projectKey>my-maven-project</sonar.projectKey>
+  <sonar.projectName>My Maven Project</sonar.projectName>
+</properties>
+
+Option 2 (# Recommended): In Maven settings
+
+Edit your ~/.m2/settings.xml file and add:
+
+<settings>
+  <servers>
+    <server>
+      <id>sonar</id>
+      <username>your_sonar_token</username>
+      <password></password>
+    </server>
+  </servers>
+</settings>
+
+4. Run Sonar Analysis
+
+Run this command from your project folder:
+
+mvn clean verify sonar:sonar \
+  -Dsonar.projectKey=my-maven-project \
+  -Dsonar.host.url=http://localhost:9000 \
+  -Dsonar.login=your_sonar_token
+
+  mvn clean verify sonar:sonar \
+  -Dsonar.projectKey=smoc \
+  -Dsonar.projectName='smoc' \
+  -Dsonar.host.url=http://10.10.69.225:9000 \
+  -Dsonar.token=sqp_598c5239c08df329d6dd6c71aa3c7e2b0efd38de \
+  -Dsonar.scm.disabled=true \
+  -Dsonar.javascript.node.maxSpace=4096 \
+  -Dsonar.javascript.bridgeTimeout=1200 '''
+
+
+# This will:
+
+Build the project
+Run static code analysis
+Send results to the SonarQube dashboard
+
+5. View the Results: Open your browser and go to
+
+http://localhost:9000
+
+
+You’ll see your project with:
+
+Code smells
+Bugs and vulnerabilities
+Test coverage
+Duplications
+Maintainability metrics
+
+6. (Optional) Jenkins Integration
+
+If using Jenkins, follow these steps:
+Install the SonarQube Scanner plugin.
+Go to Manage Jenkins > Configure System > add your Sonar server details.
+Add a stage to your pipeline:
+
+stage('SonarQube Analysis') {
+  steps {
+    withSonarQubeEnv('My Sonar Server') {
+      sh 'mvn clean verify sonar:sonar'
+    }
+  }
+}
+
+
