@@ -297,6 +297,11 @@ git reflog shows the history of actions you performed in your local repo (even t
 | `git reflog expire`   | Cleans up old reflog entries            |
 | `git reflog delete`   | Removes specific entries manually       |
 
+git reflog
+# Find commit: e8f9c2a
+
+git switch -c my-feature e8f9c2a
+git push -u origin my-feature   # if you want it back on GitHub
 
 GIT REMOTE:
 ---------------------
